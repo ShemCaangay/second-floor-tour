@@ -646,8 +646,9 @@ for (const r of rooms) {
 // exterior stair as the sheet draws it (PLAN.stairs): the main flight climbs east along the house wall to the landing (porch), the flight to
 // the third floor climbs west on the far side of the stair well. The landing at the foot of the upper flight sits at the porch level.
 Bc(house, 1.25, 0.2, 1.27, 'extFloor', 4.875, -0.2 + (roomById.porch?.level || 0) * MM, 2.065);
-const stairSegs = [];
+const stairSegs = [], stairGhost = [];   // stairGhost: [id, mesh] tagged as ghostable once wallParts exists
 for (const st of STAIRS) {
+  const gid = 'stair-' + st.id, nKids = house.children.length;
   const { x0, x1, y0, y1, dir, n, tread, riser, bottom } = st, wid = y1 - y0, zc = -(y0 + y1) / 2, upper = st.id !== 'main';
   for (let k = 1; k <= n; k++) {
     const top = bottom + k * riser, xa = dir > 0 ? x0 + (k - 1) * tread : x1 - k * tread, xc = xa + tread / 2;
@@ -669,6 +670,7 @@ for (const st of STAIRS) {
     Bc(house, 0.04, 0.9, 0.04, 'frame', xp, hb, -ry);
   }
   if (st.walk) stairSegs.push({ ax: x0, ay: ry, bx: x1, by: ry, t: 0.05 });
+  for (const o of house.children.slice(nKids)) stairGhost.push([gid, o]);
 }
 
 // recessed downlights on a ~1.5 m grid inside each indoor room
@@ -703,6 +705,9 @@ function sideRole(px, py) {
   return 'wall';
 }
 const wallParts = {};
+function tagGhostable(id, o) { (wallParts[id] ||= []).push(o); o.userData.ghostable = true; o.userData.wallId = id; o.userData.keep = true; ghostIds.add(id); }   // exterior stair parts and posts (meshes or groups)
+const ghostIds = new Set();
+for (const [id, o] of stairGhost) tagGhostable(id, o);
 function tagWall(id, o) { (wallParts[id] ||= []).push(o); o.userData.wallId = id; o.userData.keep = true; return o; }
 // How far each wall end runs past its endpoint. Ends that ran a full half-thickness into a neighbour put their end face
 // in the same plane as the neighbour's far face (or overlapped a straight continuation face-on-face), which z-fights
@@ -923,7 +928,7 @@ for (const c of PLAN.columns || []) {
 // existing exterior stair steel seen in the site photos (PLAN.steel_posts): dark painted posts, sizes estimated from the photos
 for (const sp of PLAN.steel_posts || []) {
   const [w, d] = sp.size.map(v => v * MM), x = sp.at[0] * MM, y = sp.at[1] * MM, b0 = (sp.bottom ?? -3200) * MM, t0 = (sp.top ?? 2700) * MM;
-  const m = Bc(house, w, t0 - b0, d, 'frame', x, b0, -y); m.castShadow = true;   // below the floor it is hidden by the overview table, seen from beneath
+  const m = Bc(house, w, t0 - b0, d, 'frame', x, b0, -y); m.castShadow = true; tagGhostable(sp.id || 'post', m);   // below the floor it is hidden by the overview table, seen from beneath
   cols.push({ x, y, r: Math.hypot(w, d) / 2 + 0.01 });
 }
 /* ---------------------------------------------------------------- balcony framing (PRELIMINARY, see PLAN.framing) */
@@ -1696,6 +1701,17 @@ stage.addEventListener('wheel', (e) => {
   const cur = zoomGoal ?? camera.position.distanceTo(orbit.target);
   zoomGoal = THREE.MathUtils.clamp(cur * Math.exp(dy * 0.0011), orbit.minDistance, orbit.maxDistance);
 }, { capture: true, passive: false });
+const CAM_MIN_Y = H + 0.35, CAM_MIN_EL = 0.25;   // 0.35 m over the wall tops; sin(elevation) at least 0.25 (about 14 deg)
+const ROOM_MAX_POLAR = 1.05;   // whole-room views: at least 30 deg above the horizon, so the camera never skims the wall tops
+function keepAboveWalls() {   // not for section close-ups (meant to look in among the furniture) or underside views
+  if (fly || state.sel.sec) return;
+  const c = camera.position, t = orbit.target;
+  if (c.y >= CAM_MIN_Y) return;
+  const dx = c.x - t.x, dz = c.z - t.z, hl = Math.hypot(dx, dz) || 1e-3, len = c.distanceTo(t);
+  const s = Math.max(CAM_MIN_EL, (c.y - t.y) / len), L = (CAM_MIN_Y - t.y) / s, hor = Math.sqrt(1 - s * s) * L;
+  c.set(t.x + dx / hl * hor, CAM_MIN_Y, t.z + dz / hl * hor);
+  if (zoomGoal != null && zoomGoal < L) zoomGoal = null;
+}
 function zoomStep(dt) {
   if (zoomGoal == null) return;
   if (fly) { zoomGoal = null; return; }
@@ -1765,6 +1781,12 @@ const wallMeshes = Object.values(wallParts).flat().filter(o => o.isMesh && Array
 let ghosted = new Set(), ghostTick = 0;
 const lastGhostCam = new THREE.Vector3(1e9, 0, 0);
 function setGhost(id, on) {
+  if (ghostIds.has(id)) {   // exterior stair and posts: every mesh in the part goes translucent
+    for (const g of wallParts[id] || []) g.traverse(o => { if (!o.isMesh) return;
+      if (on) { if (!o.userData.mats) o.userData.mats = o.material; o.material = ghostMat; o.castShadow = false; }
+      else if (o.userData.mats) { o.material = o.userData.mats; o.userData.mats = null; o.castShadow = true; } });
+    return;
+  }
   for (const o of wallParts[id] || []) {
     if (o.isMesh && (Array.isArray(o.material) || o.userData.mats)) {
       if (on) { if (!o.userData.mats) o.userData.mats = o.material; o.material = ghostMat; o.castShadow = false; }
@@ -1778,16 +1800,32 @@ function focusBox() {
   const q = roomById[room].poly, xs = q.map(v => v[0] * MM), ys = q.map(v => v[1] * MM);
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys), h: 1.2 };
 }
+const ghostBoxes = new Map(), tmpV = new THREE.Vector3();
+function ghostBox(id) { let bb = ghostBoxes.get(id); if (!bb) { bb = new THREE.Box3(); for (const o of wallParts[id] || []) bb.expandByObject(o); ghostBoxes.set(id, bb); } return bb; }
+function screenRect(bb) {   // normalised device rect of a world box, null if it is behind the camera
+  let x0 = 9, y0 = 9, x1 = -9, y1 = -9;
+  for (let i = 0; i < 8; i++) { tmpV.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).project(camera); if (tmpV.z > 1) return null;
+    x0 = Math.min(x0, tmpV.x); x1 = Math.max(x1, tmpV.x); y0 = Math.min(y0, tmpV.y); y1 = Math.max(y1, tmpV.y); }
+  return { x0, y0, x1, y1 };
+}
 function updateGhosts() {
   const want = new Set();
   if (state.mode === 'overview' && state.sel.room) {
     const b = focusBox(), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, yh = Math.min(b.h, 1.4) * 0.6;
     const pts = [[cx, cy], [b.x0 + 0.15, b.y0 + 0.15], [b.x1 - 0.15, b.y0 + 0.15], [b.x0 + 0.15, b.y1 - 0.15], [b.x1 - 0.15, b.y1 - 0.15]];
-    for (const [x, y] of pts) {
-      const target = new THREE.Vector3(x, yh, -y);
+    for (const [x, y, hh] of pts.flatMap(([x, y]) => [[x, y, yh], [x, y, 2.0]])) {
+      const target = new THREE.Vector3(x, hh, -y);
       rayDir.subVectors(target, camera.position); const dist = rayDir.length(); rayDir.normalize();
       ray.set(camera.position, rayDir); ray.far = dist - 0.2;
       for (const h of ray.intersectObjects(wallMeshes, false)) want.add(h.object.userData.wallId);
+    }
+    // exterior stair flights and posts are low and slim, so rays to the room often pass over them although they cover its near edge on
+    // screen: fade any that overlap the room on screen and stand nearer the camera than the room
+    const rr = screenRect(new THREE.Box3(new THREE.Vector3(b.x0, 0, -b.y1), new THREE.Vector3(b.x1, 2.7, -b.y0))), rc = new THREE.Vector3(cx, yh, -cy);
+    const ownStair = state.sel.room === 'porch' || (state.sel.sec && secById[state.sel.sec].view === 'under');   // the stair's own views keep it solid
+    for (const id of ownStair ? [] : ghostIds) {
+      const bb = ghostBox(id), gr = screenRect(bb);
+      if (rr && gr && gr.x0 < rr.x1 && gr.x1 > rr.x0 && gr.y0 < rr.y1 && gr.y1 > rr.y0 && camera.position.distanceTo(bb.getCenter(tmpV)) < camera.position.distanceTo(rc)) want.add(id);
     }
   }
   let changed = false;
@@ -1976,7 +2014,7 @@ function select(room, sec = null) {
   if (!room) state.topSel = false;
   setRotate(false);
   orbit.minDistance = room ? 1.1 : 5;
-  orbit.maxPolarAngle = sec && secById[sec].view === 'under' ? Math.PI - 0.12 : 1.45;   // underside views orbit below the floor
+  orbit.maxPolarAngle = sec && secById[sec].view === 'under' ? Math.PI - 0.12 : room && !sec ? ROOM_MAX_POLAR : 1.45;   // underside views orbit below the floor; whole-room views keep looking down into the room
   $('panel').hidden = !!room; $('detail').hidden = !room;
   document.body.classList.toggle('has-sel', !!room);
   showHighlight(); renderDetail(); renderCrumbs(); if (!$('spaces').hidden) renderSpaces();
@@ -2269,7 +2307,7 @@ function frame(now) {
   }
   // style colours, eased
   for (const [role, c] of Object.entries(target)) M[role].color.lerp(c, 1 - Math.exp(-dt * 6));
-  if (state.mode === 'overview') { flyStep(dt); zoomStep(dt); orbit.autoRotate = state.rotate && !fly; orbit.update(); }
+  if (state.mode === 'overview') { flyStep(dt); zoomStep(dt); orbit.autoRotate = state.rotate && !fly; orbit.update(); keepAboveWalls(); }
   else if (state.mode === 'walk') {
     let f = 0, s = 0;
     if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
@@ -2322,7 +2360,7 @@ let loopStopped = false; window.__stopLoop = () => { loopStopped = true; };   //
 $('loading').remove();
 window.__buildMs = performance.now() - T_START;
 requestAnimationFrame(frame);
-window.__tour = { flying: () => !!fly, floorH, stairAt, STAIRS, dimGroup, LOGS, selectLog, clearLog, setLabels, toggleLogs, logHl, curtainRuns, roomLabels, secLabels, dimLabels, logState: () => logSel, tryMove, scene, placeLabels, updateGhosts: () => updateGhosts(), state, startTour, setMode, applyStyle, applyTime, camera, renderer, begin, blocked, roomAt, pointAt, totalLen, rooms, goPreset, setRotate, dimLabels, select, frameSelection, ghosted: () => [...ghosted], zoomStep };
+window.__tour = { flying: () => !!fly, orbit, floorH, stairAt, STAIRS, dimGroup, LOGS, selectLog, clearLog, setLabels, toggleLogs, logHl, curtainRuns, roomLabels, secLabels, dimLabels, logState: () => logSel, tryMove, scene, placeLabels, updateGhosts: () => updateGhosts(), state, startTour, setMode, applyStyle, applyTime, camera, renderer, begin, blocked, roomAt, pointAt, totalLen, rooms, goPreset, setRotate, dimLabels, select, frameSelection, ghosted: () => [...ghosted], zoomStep };
 </script>
 
 </body>
