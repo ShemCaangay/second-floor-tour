@@ -1956,10 +1956,10 @@ const BUILD = {
       for (let q = 0; q < 2; q++) Bc(g, 0.08, 0.1 + (k % 2) * 0.05, 0.1, ['food', 'food2', 'ceramic', 'bottleB'][(k + q) % 4], cx - 0.07 + q * 0.13, y + 0.008, zb + d / 2 - 0.05 + q * 0.08);
     }
     for (const [hs, nm] of [[-1, ' (left door)'], [1, ' (right door)']]) {
-      const dg = new THREE.Group(); dg.position.set(hs * w / 2, 0.02, zf);
-      Bc(dg, w / 2 - 0.004, Hh - 0.03, 0.05, 'steel', -hs * w / 4, 0, 0.025); Bc(dg, 0.02, 0.6, 0.03, 'black', -hs * (w / 2 - 0.05), Hh * 0.45, 0.065);
-      for (let k = 0; k < 3; k++) Bc(dg, w / 2 - 0.08, 0.08, 0.08, 'ceramic', -hs * w / 4, 0.35 + k * 0.4, -0.04);   // door bins
-      dg.userData = { keep: true, mech: { id: f.name + nm, kind: 'door', open: hs * 100 * Math.PI / 180 } }; g.add(dg);
+      const dg = new THREE.Group(); dg.position.set(hs * w / 2, 0.02, zf + 0.05);
+      Bc(dg, w / 2 - 0.004, Hh - 0.03, 0.05, 'steel', -hs * w / 4, 0, -0.025); Bc(dg, 0.02, 0.6, 0.03, 'black', -hs * (w / 2 - 0.05), Hh * 0.45, 0.015);
+      for (let k = 0; k < 3; k++) Bc(dg, w / 2 - 0.08, 0.08, 0.08, 'ceramic', -hs * w / 4, 0.35 + k * 0.4, -0.09);   // door bins
+      dg.userData = { keep: true, mech: { id: f.name + nm, kind: 'door', open: -hs * 100 * Math.PI / 180 } }; g.add(dg);
     }
   },
   // Full-height refrigerator enclosure: side panels to 2.40 m in the lower-cabinet olive, a cabinet above the fridge (two doors, vents in
