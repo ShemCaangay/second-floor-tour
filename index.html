@@ -2442,7 +2442,7 @@ function pendant(g, x, z, tag, bottom, km, shape) {   // bottom: height of the s
     const r = 0.04, h = 0.18; CY(g, 0.0018, 0.0018, H - bottom - h, 'black', x, bottom + h, z, 6).castShadow = false; CY(g, 0.035, 0.035, 0.012, 'black', x, H - 0.012, z, 14);
     CY(g, 0.022, 0.028, 0.03, 'black', x, bottom + h - 0.005, z, 14);
     const gl = CY(g, r, r, h, km ? km.shade : 'shade', x, bottom, z, 20); gl.castShadow = false;
-    const fl = CY(g, 0.003, 0.003, h * 0.6, km ? km.bulb : 'bulb', x, bottom + h * 0.2, z, 6); fl.castShadow = false; return;
+    const fl = CY(g, 0.005, 0.005, h * 0.6, km ? km.bulb : 'bulb', x, bottom + h * 0.2, z, 6); fl.castShadow = false; return;
   }
   if (shape === 'globe') {   // opal glass globe on a slim cable with a small brass cap
     const r = 0.13, cy = bottom + r; CY(g, 0.002, 0.002, H - cy - r, 'black', x, cy + r, z, 6).castShadow = false; CY(g, 0.022, 0.03, 0.04, 'accent', x, cy + r - 0.01, z, 14);
@@ -2483,7 +2483,7 @@ for (const f of LIGHTS || []) {
   const [x, y] = f.at, r = roomById[f.room], base = (r?.level || 0) * MM, key = fkey(f.id), km = kmats(key);
   if (f.type === 'PD') { const hb = base + f.h * MM;
     if (f.shape === 'amber') {   // amber glass and filament; one small real light each (owner's reference, 2026-12-19)
-      km.shade.color.setHex(0xd98a3a); km.shade.emissive.setHex(0xff9a3c); km.shade.transparent = true; km.shade.opacity = 0.85; km.bulb.emissive.setHex(0xffb060);
+      km.shade.color.setHex(0x8a4a18); km.shade.emissive.setHex(0xa85a18); km.shade.transparent = true; km.shade.opacity = 0.6; km.bulb.emissive.setHex(0xffb060);
       const pl = new THREE.PointLight(0xffa04a, 0, 1.9, 2); pl.position.set(x * MM, hb - 0.05, -y * MM); scene.add(pl); STAIR_LIGHTS.push({ l: pl, key, peak: 0.9 });
     }
     pendant(furniture, x * MM, -y * MM, f.room, hb, km, f.shape); lightItem(f.room, key, 'PD', x * MM, -y * MM, hb - 0.12); continue; }
