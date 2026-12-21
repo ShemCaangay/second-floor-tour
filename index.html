@@ -622,7 +622,7 @@ for (const [k, o] of Object.entries(FIXED)) mat(k, o);
 // Each style: role -> [colour, texture, texture tile size in metres, roughness, metalness]
 const STYLES = {
   modern: { label: 'Modern', short: 'Modern', blurb: 'Large-format porcelain, charcoal joinery, walnut and black metal.', m: {
-    floor: ['#cfcdc8', 'tileL', 1.2, 0.22], wetFloor: ['#6a6c6e', 'tileL', 0.6, 0.3], extFloor: ['#9d9c98', 'concrete', 2, 0.85],
+    floor: ['#cfcdc8', 'tileL', 1.2, 0.22], kfloor: ['#cfcdc8', 'tileL', 1.2, 0.08], wetFloor: ['#6a6c6e', 'tileL', 0.6, 0.3], extFloor: ['#9d9c98', 'concrete', 2, 0.85],
     wall: ['#efefec', 'plaster', 2, 0.9], wetWall: ['#e6e6e3', 'tileL', 0.6, 0.18], extWall: ['#a9a8a3', 'concrete', 2.5, 0.92], ceiling: ['#f6f6f4', 'plaster', 2, 0.95],
     column: ['#b2b1ac', 'concrete', 1.5, 0.85], cabinet: ['#35383b', null, 1, 0.55], counter: ['#f1f1ee', 'marble', 0.9, 0.12], wood: ['#6b4a33', 'grain', 0.8, 0.45],
     feature: ['#2f3d36', 'plaster', 2, 0.85], door: ['#3a3d40', null, 1, 0.5], fabric: ['#62656a', 'boucle', 0.35, 0.95], fabric2: ['#2f4150', 'fabric', 0.2, 0.9], rug: ['#8d8f91', 'rug', 3, 1],
@@ -630,7 +630,7 @@ const STYLES = {
     plate: ['#232427', null, 1, 0.45, 0.2], rocker: ['#2e3033', null, 1, 0.4], kcab: ['#d9d1c3', null, 1, 0.5], koak: ['#6b4a33', 'grain', 0.8, 0.45], kolive: ['#35383b', null, 1, 0.55], kcream: ['#ecebe7', null, 1, 0.5], kupper: ['#ecebe7', null, 1, 0.5], kstool: ['#62656a', 'boucle', 0.35, 0.95],
     bpanel: ['#cfc7bb', 'plaster', 2, 0.85], btaupe: ['#b7a088', 'grain', 0.8, 0.5], bfabric: ['#d4c9b8', 'fabric', 0.25, 0.92], brunner: ['#a69280', 'fabric', 0.15, 0.95], bivory: ['#ebe4d7', null, 1, 0.5] } },
   scandi: { label: 'Scandinavian', short: 'Scandi', blurb: 'Light oak, white walls, linen and sage.', m: {
-    floor: ['#ddc6a2', 'planks', 1.6, 0.42], wetFloor: ['#e8e4dd', 'terrazzo', 1.0, 0.35], extFloor: ['#a7a59f', 'concrete', 2, 0.85],
+    floor: ['#ddc6a2', 'planks', 1.6, 0.42], kfloor: ['#ddc6a2', 'planks', 1.6, 0.22], wetFloor: ['#e8e4dd', 'terrazzo', 1.0, 0.35], extFloor: ['#a7a59f', 'concrete', 2, 0.85],
     wall: ['#f7f5f0', 'plaster', 2, 0.92], wetWall: ['#f4f3ef', 'tileS', 0.4, 0.15], extWall: ['#b9b6ae', 'concrete', 2.5, 0.92], ceiling: ['#fbfaf7', 'plaster', 2, 0.95],
     column: ['#f1efe9', 'plaster', 1.5, 0.9], cabinet: ['#efede7', null, 1, 0.6], counter: ['#ece8e1', 'terrazzo', 0.9, 0.3], wood: ['#caa87e', 'grain', 0.8, 0.55],
     feature: ['#9aa892', 'plaster', 2, 0.9], door: ['#d9c09a', 'grain', 0.8, 0.55], fabric: ['#cfcdc6', 'fabric', 0.25, 0.95], fabric2: ['#9aa892', 'fabric', 0.2, 0.92], rug: ['#e9e2d4', 'rug', 3, 1],
@@ -638,7 +638,7 @@ const STYLES = {
     plate: ['#f4f2ec', null, 1, 0.45], rocker: ['#fbfaf7', null, 1, 0.35], kcab: ['#eee7da', null, 1, 0.55], koak: ['#caa87e', 'grain', 0.8, 0.55], kolive: ['#9aa892', null, 1, 0.6], kcream: ['#f5f3ee', null, 1, 0.55], kupper: ['#f5f3ee', null, 1, 0.55], kstool: ['#cfcdc6', 'fabric', 0.25, 0.95],
     bpanel: ['#e7e0d4', 'plaster', 2, 0.88], btaupe: ['#d2bb98', 'grain', 0.8, 0.55], bfabric: ['#e5dbca', 'fabric', 0.25, 0.92], brunner: ['#bfae97', 'fabric', 0.15, 0.95], bivory: ['#f2ede3', null, 1, 0.55] } },
   luxury: { label: 'Warm luxury', short: 'Luxury', blurb: 'Walnut floors, travertine, velvet, cognac leather and brass.', m: {
-    floor: ['#83583b', 'planks', 1.8, 0.24], wetFloor: ['#cdb898', 'travertine', 0.8, 0.3], extFloor: ['#a49a8c', 'concrete', 2, 0.85],
+    floor: ['#83583b', 'planks', 1.8, 0.24], kfloor: ['#83583b', 'planks', 1.8, 0.1], wetFloor: ['#cdb898', 'travertine', 0.8, 0.3], extFloor: ['#a49a8c', 'concrete', 2, 0.85],
     wall: ['#ddd2c4', 'plaster', 2, 0.9], wetWall: ['#dccbb0', 'travertine', 0.8, 0.25], extWall: ['#aba294', 'concrete', 2.5, 0.92], ceiling: ['#f1ebe2', 'plaster', 2, 0.95],
     column: ['#cfc3b2', 'plaster', 1.5, 0.85], cabinet: ['#4d3b2e', 'grain', 0.8, 0.45], counter: ['#f2ede4', 'marble', 0.9, 0.08], wood: ['#4f3424', 'grain', 0.8, 0.35],
     feature: ['#2f4b3d', 'plaster', 2, 0.85], door: ['#5a4232', 'grain', 0.8, 0.4], fabric: ['#2f4b3d', 'fabric', 0.18, 0.85], fabric2: ['#8d5a34', 'leather', 0.3, 0.5], rug: ['#b59d80', 'rug', 3, 1],
@@ -700,7 +700,7 @@ for (const r of rooms) {
     const g0 = fg.groups.find(g => g.materialIndex === 0), g1 = fg.groups.find(g => g.materialIndex === 1), half = g0.count / 2;
     fg.clearGroups(); fg.addGroup(g0.start, half, 1); fg.addGroup(g0.start + half, half, 0); if (g1) fg.addGroup(g1.start, g1.count, 1);
   }
-  const fm = r.outdoor ? 'extFloor' : wetRooms.has(r.id) ? 'wetFloor' : 'floor';
+  const fm = r.outdoor ? 'extFloor' : wetRooms.has(r.id) ? 'wetFloor' : r.id === 'kitchen' ? 'kfloor' : 'floor'; if (fm === 'kfloor') mat(fm).envMapIntensity = 1.4;   // kitchen: same finish, a little glossier (owner 2026-12-21)
   const f = new THREE.Mesh(fg, [mat(fm), mat('extWall')]); f.receiveShadow = true; f.castShadow = true; house.add(f);
   if (r.outdoor) continue;
   const cg = new THREE.ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false });
