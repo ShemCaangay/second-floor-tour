@@ -2575,8 +2575,9 @@ for (const f of LIGHTS || []) {
       glowPatch(key, L, 0.75, cx + TW[0] * 0.375, H - 0.004, cz - TW[1] * 0.375, Math.PI / 2, Math.atan2(-TW[0], TW[1]), ceilings);   // the wash across the ceiling, bright at the cabinet line
       lightItem(f.room, key, 'CC', cx + TW[0] * 0.5, cz - TW[1] * 0.5, H - 0.4);
     } else {
-      Bc(ceilings, along ? 0.05 : L + 0.02, 0.01, along ? L + 0.02 : 0.05, 'black', cx, H - 0.01, cz);
-      Bc(ceilings, along ? 0.03 : L, 0.006, along ? L : 0.03, km.dl, cx, H - 0.016, cz).castShadow = false;   // in its slot, with the ceiling
+      // recessed flush in the ceiling like the downlights: a slim white trim and an opal lens (was a black housing 10 mm proud with the lens below it)
+      Bc(ceilings, along ? 0.054 : L + 0.024, 0.003, along ? L + 0.024 : 0.054, mat('slotTrim', { color: '#eeebe5', roughness: 0.4, metalness: 0.15 }), cx, H - 0.003, cz).castShadow = false;
+      Bc(ceilings, along ? 0.04 : L, 0.002, along ? L : 0.04, km.dl, cx, H - 0.005, cz).castShadow = false;
       lightItem(f.room, key, 'LS', cx, cz, H - 0.6);
     }
     continue;
