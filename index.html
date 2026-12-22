@@ -775,9 +775,9 @@ const kmats = (key) => KM[key] || (KM[key] = { dl: mat('downlight').clone(), sha
 // soft light falling on a surface (the cove on the curtains, the console strip on the floor): bright edge at the source, fading out
 const GLOWTEX = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 64); return new THREE.CanvasTexture(c); })();
-function glowPatch(key, w, h, x, y, z, rx, ry) {   // plane w x h, bright along its +v edge
+function glowPatch(key, w, h, x, y, z, rx, ry, parent = controls) {   // plane w x h, bright along its +v edge
   const m = kmats(key); m.glow = m.glow || new THREE.MeshBasicMaterial({ map: GLOWTEX, color: m.warm ?? (m.gs ? 0xffa957 : 0xffc78a), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const geo = new THREE.PlaneGeometry(w, h); geo.rotateX(rx); geo.rotateY(ry); const o = new THREE.Mesh(geo, m.glow); o.position.set(x, y, z); o.renderOrder = 2; controls.add(o); return o;
+  const geo = new THREE.PlaneGeometry(w, h); geo.rotateX(rx); geo.rotateY(ry); const o = new THREE.Mesh(geo, m.glow); o.position.set(x, y, z); o.renderOrder = 2; parent.add(o); return o;
 }
 const STAIR_LIGHTS = [];   // the stair-nosing strips' own point light(s): driven by their switch and the daylight
 const LW = { CC: 0.9, LS: 0.8, TL: 0.35, VL: 0.3, DL: 1, DLW: 1, XS: 1, PD: 1.2, XW: 0.8, WR: 0.35, ML: 0.5, SL: 0.25, RL: 0.6, HL: 0.4, CV: 0.9, PL: 0.35, UP: 0.3, UC: 0.35, UL: 0.4 };
@@ -2571,12 +2571,12 @@ for (const f of LIGHTS || []) {
     const L = (f.len || 1000) * MM, along = f.dir !== 'x', cx = x * MM, cz = -y * MM, TW = { s: [0, -1], n: [0, 1], e: [1, 0], w: [-1, 0] }[f.toward || 's'];
     km.dl.emissive.setHex(0xffb46b); km.warm = 0xffb46b;
     if (f.type === 'CC') {
-      Bc(controls, along ? 0.012 : L, 0.006, along ? L : 0.012, km.dl, cx + TW[0] * 0.012, H - 0.02, cz - TW[1] * 0.012).castShadow = false;
-      glowPatch(key, L, 0.75, cx + TW[0] * 0.375, H - 0.004, cz - TW[1] * 0.375, Math.PI / 2, Math.atan2(-TW[0], TW[1]));   // the wash across the ceiling, bright at the cabinet line
+      Bc(ceilings, along ? 0.012 : L, 0.006, along ? L : 0.012, km.dl, cx + TW[0] * 0.012, H - 0.02, cz - TW[1] * 0.012).castShadow = false;   // with the ceiling: hidden in the model views, so it never floats
+      glowPatch(key, L, 0.75, cx + TW[0] * 0.375, H - 0.004, cz - TW[1] * 0.375, Math.PI / 2, Math.atan2(-TW[0], TW[1]), ceilings);   // the wash across the ceiling, bright at the cabinet line
       lightItem(f.room, key, 'CC', cx + TW[0] * 0.5, cz - TW[1] * 0.5, H - 0.4);
     } else {
       Bc(ceilings, along ? 0.05 : L + 0.02, 0.01, along ? L + 0.02 : 0.05, 'black', cx, H - 0.01, cz);
-      Bc(controls, along ? 0.03 : L, 0.006, along ? L : 0.03, km.dl, cx, H - 0.016, cz).castShadow = false;
+      Bc(ceilings, along ? 0.03 : L, 0.006, along ? L : 0.03, km.dl, cx, H - 0.016, cz).castShadow = false;   // in its slot, with the ceiling
       lightItem(f.room, key, 'LS', cx, cz, H - 0.6);
     }
     continue;
